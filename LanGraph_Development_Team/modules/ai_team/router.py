@@ -3,7 +3,7 @@ from uuid import UUID
 
 
 from fastapi import APIRouter, Response
-from fastapi.responses import jsonable_encoder
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 
 from modules.ai_team import service
