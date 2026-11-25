@@ -31,14 +31,14 @@ export async function forward(path: string, init?: RequestInit, { raw = false } 
       return new Response(response.body, { headers: {
         "Content-Type": response.headers.get("Content-Type") || "application/octet-stream",
         "Content-Disposition": response.headers.get("Content-Disposition") || "attachment",
-        "Cache-Control": "no-store",
+        "Cache-Control": "no-store, no-transform",
       } });
     }
     return Response.json(await response.json(), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const timedOut = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
     return Response.json({ error: timedOut
-      ? "The team took longer than 5 minutes. The run may still finish on the backend, but this page can’t get its ID."
+      ? "The team took longer than 10 minutes. The run may still finish on the backend, but this page can’t get its ID."
       : "Couldn’t reach FastAPI. Make sure the backend is running on BACKEND_URL." },
     { status: timedOut ? 504 : 503 });
   }

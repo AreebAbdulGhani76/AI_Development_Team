@@ -1,8 +1,10 @@
+import json
 from uuid import UUID
 
 
 from fastapi import APIRouter, Response
-
+from fastapi.responses import jsonable_encoder
+from fastapi.responses import StreamingResponse
 
 from modules.ai_team import service
 from modules.ai_team.schema import ChatRequest
@@ -18,8 +20,13 @@ ai_agent_router = APIRouter(prefix="/api/team")
 def chat(payload: ChatRequest):
    return service.chat(payload.message, payload.parent_id)
 
-
-
+@ai_agent_router.post("/chat/stream")
+def chat_stream(payload: ChatRequest):
+   events = service.chat_stream(payload.message, payload.parent_id)
+   return StreamingResponse(
+      {f"data: {json.dumps(jsonable_encoder(event))}\n\n" for event in events},
+      media_type="text/event-stream",
+   )
 
 @ai_agent_router.get("/runs/{run_id}")
 def get_run(run_id: UUID):
