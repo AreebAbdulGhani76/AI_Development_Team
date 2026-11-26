@@ -10,22 +10,23 @@ from sqlmodel import Session
 from core.database.postgres import Run, engine
 from modules.ai_team.graph import build_team
 from langfuse.langchain import CallbackHandler
+from core.mcp import load_mcp_tools
 
 
 _team = None
 log = logging.getLogger(__name__)
 
+async def get_team():
+    global _team
+    if _team is None:
+        try:
+            doc_tools = await load_mcp_tools()
+        except:
+            log.warning("\n*** Unable to load tools... *** \n")
+            doc_tools = []
 
-
-
-def get_team():
-   global _team   # built on the first request, so the server can start without a model key
-   if _team is None:
-       _team = build_team()
-   return _team
-
-
-
+        _team = build_team(docs_tools=doc_tools)
+    return _team
 
 def last_answer(messages, name):
    # position and text of a worker's last real reply (not a tool call)
@@ -34,8 +35,6 @@ def last_answer(messages, name):
        if m.type == "ai" and m.name == name and m.content and not m.tool_calls:
            return i, m.content
    return -1, ""
-
-
 
 
 def summarize(messages):
@@ -54,16 +53,12 @@ def summarize(messages):
    }
 
 
-
-
 def to_response(run):
    return {
        "id": run.id, "parent_id": run.parent_id, "message": run.message,
        "created_at": run.created_at,
        "result": {k: getattr(run, k) for k in ["answer", "plan", "files", "review", "approved", "attempts"]},
    }
-
-
 
 
 def prepare(message, parent_id=None):

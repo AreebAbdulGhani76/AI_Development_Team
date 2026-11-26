@@ -26,19 +26,13 @@ LLMS = {
        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")),
 }
 
-
-
-
 def create_chat_model(llm="groq"):
    # max_retries: free tiers hit tokens-per-minute limits; this waits them out
    return ChatOpenAI(**LLMS[llm], temperature=0, max_retries=6)
 
-
-
-
-def build_team(model=None):
+def build_team(model=None, docs_tools=()):
    model = model or create_chat_model()
-   planner_tools = [list_files, read_file] + ([web_search] if os.getenv("TAVILY_API_KEY") else [])
+   planner_tools = [list_files, read_file, *docs_tools] + ([web_search] if os.getenv("TAVILY_API_KEY") else [])
 
 
    planner = create_agent(
@@ -49,7 +43,7 @@ def build_team(model=None):
                       "Do not write code."),
    )
    developer = create_agent(
-       model, [list_files, read_file, write_file], name="developer",
+       model, [list_files, read_file, write_file, *docs_tools], name="developer",
        system_prompt=("You are a Python developer. Implement the plan by saving complete files "
                       "with write_file. If the reviewer gave feedback, fix every point. "
                       "Reply with the files you changed. Never claim you ran the code."),
